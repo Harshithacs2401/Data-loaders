@@ -1,0 +1,10 @@
+full_path : "C:\Users\TITAN\Desktop\jwellery\dataset\datas"
+
+train_folder_name : "train"  
+train_annotation_name : "_annotation.coco"  
+
+val_folder_name : "valid"  
+val_annotation_name : "_annotation.coco"  
+
+test_folder_name : "test"  
+test_annotation_name : "_annotation.coco"  
