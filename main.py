@@ -1,123 +1,38 @@
 import os 
 from dependency import load_yaml
-from PIL import  Image
-from pycocotools.coco import COCO
-# import torch
-# import torchvision.transforms as T
-# from torch.utils.data import Dataset, DataLoader
+from torchvision import transforms
+import numpy as np
  
-data = load_yaml(r"C:\Users\TITAN\Desktop\image_preprocessig\config.yaml")
+data = load_yaml(r"C:\Users\TITAN\Desktop\Data-loaders_desktop\config.yaml")
+print(data)
+
+from pathlib import Path
+
+from formates.pixel_level.parser_PixL import COCOPixelLevelParser
+from formates.pixel_level.tensor_conversion_PixL import tf_tensor_conversion
+from torchvision import transforms
+
+image_transforms = transforms.Compose([transforms.ToTensor()])
+
+def process_split(DATASET_ROOT,split_name):
+
+    dataset  = COCOPixelLevelParser(dataset_dir = DATASET_ROOT, 
+                                    split=split_name,
+                                    transforms = image_transforms)
+    processed_data = []
+    for idx in range(len(dataset)):
+        image, target = tf_tensor_conversion(dataset, idx)
+        processed_data.append({"image": image,"target": target})
+
+    
+    return dataset,processed_data
 
 
+if __name__ == "__main__":
 
-data_path = data["full_path"]
-train_path = os.path.join(data_path,data["train_folder_name"])
-train_annotation_path = os.path.join(data_path,data["train_annotation_name"])
-val_path = os.path.join(data_path,data["val_folder_name"])
-val_annotation_path = os.path.join(data_path,data["val_annotation_name"])
-
-class COCOParser:
-    def __init__(self, image_dir, annotation_file, transforms=None):
-        self.image_dir = image_dir
-        self.coco = COCO(annotation_file)
-        self.transforms = transforms
-
-        # Image IDs
-        self.image_ids = list(self.coco.imgToAnns.keys())
-
-        # If some images have no annotations, include them too
-        all_image_ids = self.coco.getImgIds()
-
-        self.image_ids = all_image_ids
-
-    def __len__(self):
-        return len(self.image_ids)
-
-    def __getitem__(self, idx):
-
-        image_id = self.image_ids[idx]
-
-        # Get image information
-        image_info = self.coco.loadImgs(image_id)[0]
-
-        image_path = os.path.join(
-            self.image_dir,
-            image_info["file_name"]
-        )
-
-        # Load image
-        image = Image.open(image_path).convert("RGB")
-
-        # Get annotation IDs
-        annotation_ids = self.coco.getAnnIds(
-            imgIds=image_id,
-            iscrowd=None
-        )
-
-        annotations = self.coco.loadAnns(annotation_ids)
-
-        boxes = []
-        labels = []
-        areas = []
-        iscrowd = []
-
-        for ann in annotations:
-
-            # COCO bbox:
-            # [x, y, width, height]
-
-            x, y, w, h = ann["bbox"]
-
-            # Convert to:
-            # [x1, y1, x2, y2]
-
-            x1 = x
-            y1 = y
-            x2 = x + w
-            y2 = y + h
-
-            # Ignore invalid boxes
-            if w <= 0 or h <= 0:
-                continue
-
-            boxes.append([x1, y1, x2, y2])
-            labels.append(ann["category_id"])
-            areas.append(ann["area"])
-            iscrowd.append(ann.get("iscrowd", 0))
-
-        return boxes,labels,areas,iscrowd
-
-        # # Convert annotations to tensors
-        # boxes = torch.as_tensor(
-        #     boxes,
-        #     dtype=torch.float32
-        # ).reshape(-1, 4)
-
-        # labels = torch.as_tensor(
-        #     labels,
-        #     dtype=torch.int64
-        # )
-
-        # areas = torch.as_tensor(
-        #     areas,
-        #     dtype=torch.float32
-        # )
-
-        # iscrowd = torch.as_tensor(
-        #     iscrowd,
-        #     dtype=torch.int64
-        # )
-
-        # target = {
-        #     "boxes": boxes,
-        #     "labels": labels,
-        #     "image_id": torch.tensor([image_id]),
-        #     "area": areas,
-        #     "iscrowd": iscrowd
-        # }
-
-        # # Image transformation
-        # if self.transforms:
-        #     image = self.transforms(image)
-
-        # return image, target
+    train_dataset,train_processed_data = process_split(data["full_path"],data["train_folder_name"])
+    val_dataset,val_processed_data = process_split(data["full_path"],data["val_folder_name"])
+    test_dataset,test_processed_data = process_split(data["full_path"],data["test_folder_name"])
+    print("Train: ", len(train_processed_data), "\tDataset length: ", len(train_dataset))
+    print("val: ", len(val_processed_data), "\tDataset length: ", len(val_dataset))
+    print("test: ", len(test_processed_data), "\tDataset length: ", len(test_dataset))
