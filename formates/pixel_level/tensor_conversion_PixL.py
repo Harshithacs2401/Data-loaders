@@ -39,8 +39,7 @@ def torch_tensor_conversion(dataset, idx):
 
 
 
-
-def tf_tensor_conversion(dataset, idx):
+def tf_conv(dataset, idx):
 
     image_id, image, target  = dataset[idx]
     
@@ -58,7 +57,9 @@ def tf_tensor_conversion(dataset, idx):
         if len(masks) > 0:
             masks = tf.convert_to_tensor(masks,dtype=tf.uint8)
         else:
-            masks = tf.zeros([0, image.shape[0], image.shape[1]],dtype=tf.uint8)
+            height = image.shape[-2]
+            width = image.shape[-1]
+            masks = tf.zeros([0, height, width],dtype=tf.uint8)
 
         labels = tf.convert_to_tensor(target["labels"],dtype=tf.int32)
         annotation_ids = tf.convert_to_tensor(target["annotation_ids"],dtype=tf.int32)
@@ -76,4 +77,66 @@ def tf_tensor_conversion(dataset, idx):
     else:
         raise ValueError(f"Unsupported segmentation type: "f"{dataset.segmentation_type}")
 
+
     return image, target
+
+
+def tf_tensor_conversion(dataset):
+
+    def generator():
+        for idx in range(len(dataset)):
+            yield tf_conv(dataset, idx)
+
+    if dataset.segmentation_type in ["binary", "semantic"]:
+        output_signature = (
+            tf.TensorSpec(shape=(None, None, None),dtype=tf.float32),
+            {
+                "mask": tf.TensorSpec(shape=(None, None),dtype=tf.int32),
+                "image_id": tf.TensorSpec(shape=(1,),dtype=tf.int32)
+            }
+        )
+
+    elif dataset.segmentation_type == "instance":
+        output_signature = (
+            tf.TensorSpec(shape=(None, None, None),dtype=tf.float32),
+            {
+                "masks": tf.TensorSpec(shape=(None, None, None),dtype=tf.uint8),
+                "labels": tf.TensorSpec(shape=(None,),dtype=tf.int32),
+                "annotation_ids": tf.TensorSpec(shape=(None,),dtype=tf.int32),
+                "image_id": tf.TensorSpec(shape=(1,),dtype=tf.int32)
+            }
+        )
+
+    elif dataset.segmentation_type == "panoptic":
+        output_signature = (
+            tf.TensorSpec(shape=(None, None, None),dtype=tf.float32),
+            {
+                "panoptic_mask": tf.TensorSpec(shape=(None, None),dtype=tf.int32),
+                "segments_info": tf.TensorSpec(shape=None,dtype=tf.int32),
+                "image_id": tf.TensorSpec(shape=(1,),dtype=tf.int32)
+            }
+        )
+
+    elif dataset.segmentation_type == "alpha":
+        output_signature = (
+            tf.TensorSpec(shape=(None, None, None),dtype=tf.float32),
+            {
+                "alpha": tf.TensorSpec(shape=(None, None),dtype=tf.float32),
+                "image_id": tf.TensorSpec(shape=(1,),dtype=tf.int32)
+            }
+        )
+
+    else:
+        raise ValueError(
+            f"Unsupported segmentation type: {dataset.segmentation_type}"
+        )
+
+    tf_dataset = tf.data.Dataset.from_generator(generator,output_signature=output_signature)
+
+    return tf_dataset
+
+
+
+
+
+
