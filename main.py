@@ -5,7 +5,7 @@ import tensorflow as tf
 import torch
 import numpy as np
  
-data = load_yaml(r"C:\Users\TITAN\Desktop\Data-loaders_desktop\config.yaml")
+data = load_yaml(r"C:\Users\TITAN\Desktop\Data-loaders\config.yaml")
 print(data)
 
 from pathlib import Path
@@ -49,9 +49,9 @@ def process_split(DATASET_ROOT,split_name,save_type = "tensor"):
 
 if __name__ == "__main__":
 
-    train_dataset,train_processed_data = process_split(data["full_path"],data["train_folder_name"],save_type =  "tensorflow")
-    val_dataset,val_processed_data = process_split(data["full_path"],data["val_folder_name"],save_type =  "tensorflow")
-    test_dataset,test_processed_data = process_split(data["full_path"],data["test_folder_name"],save_type =  "tensorflow")
+    train_dataset,train_processed_data = process_split(data["full_path"],data["train_folder_name"],save_type =  "tensor")
+    val_dataset,val_processed_data = process_split(data["full_path"],data["val_folder_name"],save_type =  "tensor")
+    test_dataset,test_processed_data = process_split(data["full_path"],data["test_folder_name"],save_type =  "tensor")
     print("Train: ", len(train_processed_data), "\tDataset length: ", len(train_dataset))
     print("val: ", len(val_processed_data), "\tDataset length: ", len(val_dataset))
     print("test: ", len(test_processed_data), "\tDataset length: ", len(test_dataset))
